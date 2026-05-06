@@ -119,9 +119,20 @@ function buildUI() {
   <!-- PLACEMENT -->
   <section class="panel" id="tab-placement">
   <div class="glass">
-    <button class="primary" id="p-start">Начать тест</button>
+    <div class="panel-title">
+      <span class="panel-title-text">Проверить уровень</span>
+      <span class="panel-subtitle">Выбери уровень — получишь 10 заданий именно этой сложности</span>
+    </div>
+    <input id="p-level" type="hidden" value="A2" />
+    <div class="picker-square">
+      <div class="picker-label">УРОВЕНЬ</div>
+      <div class="chip-grid" id="p-level-chips">
+        ${LEVELS.map(l=>`<button class="chip${l==='A2'?' active':''}" data-val="${l}">${l}</button>`).join('')}
+      </div>
+    </div>
+    <button class="primary" id="p-start">Начать тест →</button>
     <div class="out" id="p-out"></div>
-    <button class="primary" id="p-check" style="display:none">Проверить и узнать уровень</button>
+    <button class="primary" id="p-check" style="display:none">Проверить ответы</button>
     <div id="p-result"></div>
   </div>
   </section>
@@ -415,19 +426,24 @@ async function openSet(name) {
 
 // ─── Placement ───────────────────────────────────────────────────────────────
 let placementExercises = null;
+let placementLevel = 'A2';
 function initPlacement() {
+  initChips('p-level-chips', 'p-level');
+
   document.getElementById('p-start').onclick = async function() {
     const out = document.getElementById('p-out');
     out.innerHTML = '';
     document.getElementById('p-result').innerHTML = '';
     document.getElementById('p-check').style.display = 'none';
-    setLoading(this, true, 'Составляю тест...');
+    placementLevel = document.getElementById('p-level').value;
+    setLoading(this, true, `Составляю тест ${placementLevel}...`);
     try {
-      const data = await api(`/api/${V}/placement-test`, {});
+      const data = await api(`/api/${V}/placement-test`, { level: placementLevel });
       placementExercises = data.exercises;
-      out.innerHTML = data.exercises.map(e=>`
+      out.innerHTML = `<div class="placement-header">Тест уровня <b>${esc(placementLevel)}</b></div>` +
+        data.exercises.map(e=>`
         <div class="ex" data-id="${e.id}">
-          <div class="prompt"><b>${e.id}.</b> ${esc(e.prompt)} <span class="level-badge">${esc(e.level)}</span></div>
+          <div class="prompt"><b>${e.id}.</b> ${esc(e.prompt)}</div>
           ${e.hint_ru?`<div class="small">подсказка: ${esc(e.hint_ru)}</div>`:''}
           <input type="text" placeholder="ваш ответ" data-pans="${e.id}" />
         </div>`).join('');
@@ -442,7 +458,7 @@ function initPlacement() {
     document.querySelectorAll('[data-pans]').forEach(i => answers[i.dataset.pans] = i.value);
     setLoading(this, true, 'Анализирую...');
     try {
-      const data = await api(`/api/${V}/placement-check`, { exercises: placementExercises, answers });
+      const data = await api(`/api/${V}/placement-check`, { exercises: placementExercises, answers, level: placementLevel });
       data.results.forEach(r => {
         const el = document.querySelector(`.ex[data-id="${r.id}"]`);
         if (!el) return;
@@ -455,16 +471,30 @@ function initPlacement() {
           : `✗ Правильный ответ: <b>${esc(r.expected)}</b>${r.explanation_ru?' — '+esc(r.explanation_ru):''}`;
         el.appendChild(div);
       });
+      const passed = data.passed;
+      const verdict = passed
+        ? `✓ Уровень ${esc(data.level||placementLevel)} сдан`
+        : `✗ Уровень ${esc(data.level||placementLevel)} пока не сдан`;
       document.getElementById('p-result').innerHTML = `
-        <div class="placement-result">
-          <h2>${esc(data.level||'?')} <small style="font-size:14px;opacity:.5">${esc(data.score||'')}</small></h2>
-          <p style="margin:8px 0">${esc(data.analysis_ru||'')}</p>
-          <button class="primary" id="p-apply">Применить</button>
+        <div class="placement-result ${passed?'pass':'fail'}">
+          <h2>${verdict}</h2>
+          <div class="placement-score">${esc(data.score||'')} · ${esc(String(data.percent||''))}%</div>
+          <p style="margin:10px 0">${esc(data.analysis_ru||'')}</p>
+          ${data.recommendation_ru?`<p class="small" style="opacity:.7">${esc(data.recommendation_ru)}</p>`:''}
+          <button class="primary" id="p-apply">Использовать ${esc(placementLevel)} в текстах</button>
         </div>`;
       document.getElementById('p-apply').onclick = () => {
-        const lv = data.level||'A2';
-        ['t-level','e-level','r-level'].forEach(id => {
+        const lv = placementLevel;
+        const tHidden = document.getElementById('t-level');
+        if (tHidden) {
+          tHidden.value = lv;
+          document.querySelectorAll('#t-level-chips [data-val]').forEach(b => {
+            b.classList.toggle('active', b.dataset.val === lv);
+          });
+        }
+        ['e-level','r-level'].forEach(id => {
           const sel = document.getElementById(id);
+          if (!sel) return;
           for (const opt of sel.options) { if(opt.value===lv||opt.text===lv){sel.value=opt.value;break;} }
         });
         document.querySelector('.tab[data-tab="text"]').click();

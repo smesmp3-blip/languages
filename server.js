@@ -260,14 +260,16 @@ app.post('/api/:variant/translate-word', async (req, res) => {
   } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
 });
 
-// 8) Placement test
+// 8) Placement test (now per-level)
 app.post('/api/:variant/placement-test', async (req, res) => {
   const v = getVariant(req, res); if (!v) return;
   try {
+    const { level = 'A2' } = req.body;
+    const guide = v.levelGuides[level] || level;
     const isDE = v.lang === 'de';
     const out = await ask(
       v.identity,
-      `${isDE ? 'Erstelle' : 'Creá'} einen Diagnosetest mit 12 Lückenübungen / ejercicios de hueco für ${isDE ? 'österreichisches Deutsch' : 'español argentino rioplatense'} (für Russischsprachige). Niveaus: A1×2, A2×3, A2+×2, B1-×2, B1×2, B2×1. Niveau im Feld "level" angeben.\n\nJSON: { "exercises":[ ${v.placementExample} ] }`,
+      `${isDE ? 'Erstelle' : 'Creá'} einen Test mit 10 Lückenübungen / ejercicios de hueco strikt auf Niveau / nivel ${level} für ${isDE ? 'österreichisches Deutsch' : 'español argentino rioplatense'} (für Russischsprachige).\n\nNiveau ${level}: ${guide}\n\nDie Übungen sollen die typische Grammatik und das Vokabular dieses Niveaus testen. Eindeutige Antwort pro Übung.\n\nJSON: { "level":"${level}", "exercises":[ ${v.placementExample.replace(/"level":"A1"/, `"level":"${level}"`)} ] }`,
       3000
     );
     res.json(extractJSON(out));
@@ -341,10 +343,10 @@ app.delete('/api/:variant/piggy-cards/:id', (req, res) => {
 app.post('/api/:variant/placement-check', async (req, res) => {
   const v = getVariant(req, res); if (!v) return;
   try {
-    const { exercises, answers } = req.body;
+    const { exercises, answers, level = 'A2' } = req.body;
     const out = await ask(
       v.identity,
-      `Bewerte / Evaluá diesen Diagnosetest. Toleranz bei Akzenten/Großschreibung/Synonymen.\n\n${JSON.stringify(exercises.map(e => ({ id: e.id, level: e.level, prompt: e.prompt, expected: e.answer, user_answer: answers[e.id] ?? '' })), null, 2)}\n\nJSON: { "results":[{"id":1,"level":"A1","correct":true,"user_answer":"...","expected":"...","explanation_ru":null}], "score":"X/12", "level":"A2+", "analysis_ru":"подробный анализ на русском", "recommendation_ru":"рекомендация на русском" }`,
+      `Bewerte / Evaluá diesen Test auf Niveau / nivel ${level}. Toleranz bei Akzenten/Großschreibung/Synonymen. Berechne den Anteil korrekter Antworten. "passed":true wenn ≥70% korrekt.\n\n${JSON.stringify(exercises.map(e => ({ id: e.id, prompt: e.prompt, expected: e.answer, user_answer: answers[e.id] ?? '' })), null, 2)}\n\nJSON: { "results":[{"id":1,"correct":true,"user_answer":"...","expected":"...","explanation_ru":null}], "score":"X/${exercises.length}", "percent":85, "passed":true, "level":"${level}", "analysis_ru":"короткий анализ на русском (2-3 предложения)", "recommendation_ru":"что подтянуть на русском" }`,
       2500
     );
     res.json(extractJSON(out));

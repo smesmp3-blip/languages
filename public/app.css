@@ -277,11 +277,20 @@ details summary:hover { color:rgba(20,40,60,.8); }
 }
 
 .placement-result {
-  padding:20px; margin-top:16px;
+  padding:24px; margin-top:16px;
   background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.75);
   border-radius:16px;
 }
 .placement-result h2 { margin:0 0 10px; font-size:20px; }
+.placement-result.pass { background:rgba(93,235,106,.18); border-color:rgba(93,235,106,.4); }
+.placement-result.fail { background:rgba(255,120,120,.15); border-color:rgba(255,120,120,.35); }
+.placement-result.pass h2 { color:#1a7a28; }
+.placement-result.fail h2 { color:#aa2222; }
+.placement-score { font-size:14px; font-weight:700; color:rgba(20,40,60,.6); letter-spacing:.04em; }
+.placement-header {
+  margin-bottom:14px; font-weight:700; font-size:14px;
+  color:rgba(20,40,60,.7); letter-spacing:.04em;
+}
 
 /* Tooltip */
 #word-tooltip {
