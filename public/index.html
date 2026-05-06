@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Languages</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet" />
+<style>
+@font-face {
+  font-family: 'NonBureauExtended';
+  src: url('/fonts/NonBureauExtended-Bold.otf') format('opentype');
+  font-weight: 700;
+}
+</style>
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { height:100%; }
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: #c8d8ea;
+  background-image:
+    linear-gradient(rgba(90,130,180,0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(90,130,180,0.2) 1px, transparent 1px);
+  background-size: 38px 38px;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Blobs */
+.blob { position:fixed; border-radius:50%; filter:blur(72px); pointer-events:none; z-index:0; }
+.blob-1 { width:380px; height:380px; background:radial-gradient(circle, #5b8bbf 0%, #7ba0d0 60%, transparent 100%); top:-80px; left:-60px; opacity:.7; }
+.blob-2 { width:320px; height:320px; background:radial-gradient(circle, #6b7fc8 0%, #8b9fd8 60%, transparent 100%); top:-40px; right:-80px; opacity:.6; }
+.blob-3 { width:360px; height:360px; background:radial-gradient(circle, #6b8fc0 0%, #7ba8d5 60%, transparent 100%); bottom:-100px; right:-40px; opacity:.65; }
+.blob-4 { width:300px; height:300px; background:radial-gradient(circle, #5a7ab8 0%, #8090c8 60%, transparent 100%); bottom:-60px; left:-80px; opacity:.55; }
+
+/* Corner brackets */
+.corner { position:fixed; width:36px; height:36px; z-index:1; pointer-events:none; }
+.corner::before, .corner::after { content:''; position:absolute; background:#1e3048; border-radius:2px; }
+.corner-tl { top:20px; left:20px; }
+.corner-tl::before { width:4px; height:28px; top:0; left:0; }
+.corner-tl::after  { width:28px; height:4px; top:0; left:0; }
+.corner-tr { top:20px; right:20px; }
+.corner-tr::before { width:4px; height:28px; top:0; right:0; }
+.corner-tr::after  { width:28px; height:4px; top:0; right:0; }
+.corner-bl { bottom:20px; left:20px; }
+.corner-bl::before { width:4px; height:28px; bottom:0; left:0; }
+.corner-bl::after  { width:28px; height:4px; bottom:0; left:0; }
+.corner-br { bottom:20px; right:20px; }
+.corner-br::before { width:4px; height:28px; bottom:0; right:0; }
+.corner-br::after  { width:28px; height:4px; bottom:0; right:0; }
+
+/* Content */
+.wrap { position:relative; z-index:2; padding:24px; }
+.cards { display:flex; gap:28px; flex-wrap:wrap; justify-content:center; }
+
+a.card {
+  text-decoration:none;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  width:300px;
+  height:220px;
+  padding:28px;
+  border-radius:24px;
+  border:1px solid rgba(255,255,255,.55);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  transition:transform .2s, box-shadow .2s;
+}
+a.card:hover { transform:translateY(-6px); box-shadow:0 20px 48px rgba(30,60,100,.18); }
+a.card.arg {
+  background:linear-gradient(140deg, rgba(160,215,170,.72) 0%, rgba(200,235,205,.55) 50%, rgba(230,245,235,.38) 100%);
+  box-shadow:0 8px 32px rgba(80,160,100,.15);
+}
+a.card.aut {
+  background:linear-gradient(140deg, rgba(215,160,160,.65) 0%, rgba(235,200,200,.5) 50%, rgba(248,235,235,.35) 100%);
+  box-shadow:0 8px 32px rgba(160,60,60,.12);
+}
+
+.card-logo {
+  font-family:'NonBureauExtended', sans-serif;
+  font-size:36px;
+  font-weight:700;
+  line-height:1;
+  letter-spacing:0;
+}
+.arg .card-logo { color:#5deb6a; -webkit-text-stroke:1.8px #2db83a; }
+.aut .card-logo { color:#ff6b6b; -webkit-text-stroke:1.8px #cc2222; }
+
+.card-flag { font-size:32px; align-self:flex-end; }
+</style>
+</head>
+<body>
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div class="blob blob-3"></div>
+<div class="blob blob-4"></div>
+<div class="corner corner-tl"></div>
+<div class="corner corner-tr"></div>
+<div class="corner corner-bl"></div>
+<div class="corner corner-br"></div>
+
+<div class="wrap">
+  <div class="cards">
+    <a class="card arg" href="/che/">
+      <div class="card-logo">argentina</div>
+      <div class="card-flag">🇦🇷</div>
+    </a>
+    <a class="card aut" href="/servus/">
+      <div class="card-logo">österreich</div>
+      <div class="card-flag">🇦🇹</div>
+    </a>
+  </div>
+</div>
+</body>
+</html>
