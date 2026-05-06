@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initReview();
   initCollections();
   initPlacement();
+  if (V === 'che') initPiggy();
   initTooltip();
 });
 
@@ -32,6 +33,7 @@ function buildUI() {
     <button class="tab" data-tab="rev">Повторение слов</button>
     <button class="tab" data-tab="col">Коллекции</button>
     <button class="tab" data-tab="placement">Мой уровень</button>
+    ${V === 'che' ? '<button class="tab" data-tab="piggy">🐷 Хрюшкины карточки</button>' : ''}
   </div>
 
   <!-- TEXT -->
@@ -122,7 +124,41 @@ function buildUI() {
     <button class="primary" id="p-check" style="display:none">Проверить и узнать уровень</button>
     <div id="p-result"></div>
   </div>
-  </section>`;
+  </section>
+
+  ${V === 'che' ? `
+  <!-- PIGGY CARDS -->
+  <section class="panel" id="tab-piggy">
+  <div class="glass">
+    <div class="panel-title">
+      <span class="panel-title-text">🐷 Хрюшкины карточки</span>
+      <span class="panel-subtitle">Создай карточку со словом и фотографией. В игре переворачивай карточку, чтобы увидеть слово.</span>
+    </div>
+    <div class="piggy-create">
+      <label>Новая карточка</label>
+      <div class="piggy-form">
+        <label class="piggy-photo-pick">
+          <input type="file" id="pg-image" accept="image/*" hidden />
+          <div class="piggy-photo-placeholder" id="pg-preview-wrap">
+            <span>📷 Выбрать фото</span>
+          </div>
+        </label>
+        <div class="piggy-form-fields">
+          <input id="pg-word" type="text" placeholder="слово на испанском, напр. mate" />
+          <button class="primary" id="pg-add">Создать карточку</button>
+          <div id="pg-status"></div>
+        </div>
+      </div>
+    </div>
+    <div class="piggy-divider"></div>
+    <div class="piggy-grid-header">
+      <span>Игровое поле</span>
+      <span class="small" id="pg-count"></span>
+    </div>
+    <div class="piggy-grid" id="pg-grid"></div>
+  </div>
+  </section>
+  ` : ''}`;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -436,6 +472,124 @@ function initPlacement() {
     } catch(e) { document.getElementById('p-result').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
     setLoading(this, false);
   };
+}
+
+// ─── Piggy cards ──────────────────────────────────────────────────────────────
+let piggyImageBase64 = null;
+let piggyImageMime = null;
+
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+function initPiggy() {
+  const fileInput = document.getElementById('pg-image');
+  const previewWrap = document.getElementById('pg-preview-wrap');
+
+  fileInput.onchange = async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    const dataUrl = await fileToBase64(file);
+    piggyImageBase64 = dataUrl;
+    piggyImageMime = file.type;
+    previewWrap.innerHTML = `<img src="${dataUrl}" alt="preview" />`;
+  };
+
+  document.getElementById('pg-add').onclick = async function() {
+    const word = document.getElementById('pg-word').value.trim();
+    const status = document.getElementById('pg-status');
+    if (!word) { status.innerHTML = '<div class="err">введи слово</div>'; return; }
+    if (!piggyImageBase64) { status.innerHTML = '<div class="err">выбери фото</div>'; return; }
+    status.innerHTML = '';
+    setLoading(this, true, 'Создаю...');
+    try {
+      await api(`/api/${V}/piggy-cards`, { word, imageBase64: piggyImageBase64, mimeType: piggyImageMime });
+      status.innerHTML = `<div class="toast">✓ Карточка добавлена</div>`;
+      document.getElementById('pg-word').value = '';
+      piggyImageBase64 = null;
+      piggyImageMime = null;
+      fileInput.value = '';
+      previewWrap.innerHTML = '<span>📷 Выбрать фото</span>';
+      await renderPiggyGrid();
+    } catch(e) { status.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+    setLoading(this, false);
+  };
+
+  renderPiggyGrid();
+}
+
+async function renderPiggyGrid() {
+  const grid = document.getElementById('pg-grid');
+  if (!grid) return;
+  try {
+    const data = await apiGet(`/api/${V}/piggy-cards`);
+    const cards = data.cards || [];
+    document.getElementById('pg-count').textContent = cards.length ? `${cards.length} карточек` : 'пока пусто';
+    grid.innerHTML = cards.map(c => `
+      <div class="piggy-card" data-id="${c.id}">
+        <div class="piggy-card-inner">
+          <div class="piggy-card-front">
+            <img src="${esc(c.imageUrl)}" alt="" />
+            <button class="piggy-del" data-del="${c.id}" title="удалить">×</button>
+          </div>
+          <div class="piggy-card-back">
+            <div class="piggy-word"
+                 data-word="${esc(c.word)}"
+                 data-example="${esc(c.example||'')}"
+                 data-example-ru="${esc(c.example_ru||'')}"
+                 data-translation="${esc(c.translation_ru||'')}">
+              ${esc(c.word)}
+            </div>
+          </div>
+        </div>
+      </div>
+    `).join('');
+    attachPiggyHandlers();
+  } catch(e) {
+    grid.innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  }
+}
+
+function attachPiggyHandlers() {
+  const tooltip = document.getElementById('word-tooltip');
+  document.querySelectorAll('.piggy-card').forEach(card => {
+    card.onclick = (ev) => {
+      if (ev.target.closest('.piggy-del')) return;
+      if (ev.target.closest('.piggy-word')) return;
+      card.classList.toggle('flipped');
+    };
+  });
+  document.querySelectorAll('.piggy-del').forEach(btn => {
+    btn.onclick = async (ev) => {
+      ev.stopPropagation();
+      if (!confirm('Удалить карточку?')) return;
+      try {
+        await api(`/api/${V}/piggy-cards/${btn.dataset.del}`, undefined, 'DELETE');
+        await renderPiggyGrid();
+      } catch(e) { alert(e.message); }
+    };
+  });
+  document.querySelectorAll('.piggy-word').forEach(el => {
+    el.onmouseenter = () => {
+      tooltip.innerHTML = `
+        <div><span class="lemma">${esc(el.dataset.word)}</span></div>
+        <div>${esc(el.dataset.translation||'—')}</div>
+        ${el.dataset.example ? `<div class="hint" style="margin-top:6px"><i>${esc(el.dataset.example)}</i></div>` : ''}
+        ${el.dataset.exampleRu ? `<div class="hint" style="border-top:0;padding-top:0">${esc(el.dataset.exampleRu)}</div>` : ''}`;
+      tooltip.style.display = 'block';
+      const r = el.getBoundingClientRect();
+      tooltip.style.top = (window.scrollY + r.bottom + 8) + 'px';
+      tooltip.style.left = (window.scrollX + r.left) + 'px';
+      const tr = tooltip.getBoundingClientRect();
+      if (tr.right > window.innerWidth - 8) tooltip.style.left = (window.scrollX + window.innerWidth - tr.width - 8) + 'px';
+    };
+    el.onmouseleave = () => { tooltip.style.display = 'none'; };
+  });
 }
 
 // ─── Word tooltip ─────────────────────────────────────────────────────────────

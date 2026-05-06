@@ -5,7 +5,7 @@ import path from 'path';
 import Anthropic from '@anthropic-ai/sdk';
 
 const app = express();
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '15mb' }));
 app.use(express.static('public'));
 
 const client = new Anthropic();
@@ -272,6 +272,70 @@ app.post('/api/:variant/placement-test', async (req, res) => {
     );
     res.json(extractJSON(out));
   } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
+});
+
+// 9) Piggy cards (with photo)
+function piggyDir(variant) {
+  const d = path.join(process.cwd(), 'public', `piggy-images-${variant}`);
+  fs.mkdirSync(d, { recursive: true });
+  return d;
+}
+function piggyFile(variant) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  return path.join(DATA_DIR, `piggy-${variant}.json`);
+}
+function loadPiggy(variant) {
+  const f = piggyFile(variant);
+  if (!fs.existsSync(f)) return [];
+  return JSON.parse(fs.readFileSync(f, 'utf8'));
+}
+function savePiggy(variant, cards) {
+  fs.writeFileSync(piggyFile(variant), JSON.stringify(cards, null, 2), 'utf8');
+}
+
+app.get('/api/:variant/piggy-cards', (req, res) => {
+  const v = getVariant(req, res); if (!v) return;
+  res.json({ cards: loadPiggy(req.params.variant) });
+});
+
+app.post('/api/:variant/piggy-cards', async (req, res) => {
+  const v = getVariant(req, res); if (!v) return;
+  try {
+    const { word, imageBase64, mimeType = 'image/jpeg' } = req.body;
+    if (!word || !imageBase64) return res.status(400).json({ error: 'word and imageBase64 required' });
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const ext = (mimeType.split('/')[1] || 'jpg').replace('jpeg', 'jpg').split(';')[0];
+    const filename = `${id}.${ext}`;
+    const fullPath = path.join(piggyDir(req.params.variant), filename);
+    const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
+    fs.writeFileSync(fullPath, Buffer.from(cleanBase64, 'base64'));
+    const imageUrl = `/piggy-images-${req.params.variant}/${filename}`;
+
+    const isDE = v.lang === 'de';
+    const out = await ask(
+      v.identity,
+      `${isDE ? 'Erstelle' : 'Generá'} für das Wort / la palabra "${word}": ein einfaches Beispielsatz / oración de ejemplo (Niveau A2-B1) und russische Übersetzung der Wort und des Satzes.\n\nJSON: { "lemma":"...", "pos":"...", "translation_ru":"перевод слова", "example":"...", "example_ru":"..." }`,
+      400
+    );
+    const meta = extractJSON(out);
+    const card = { id, word, imageUrl, ...meta, createdAt: new Date().toISOString() };
+    const cards = loadPiggy(req.params.variant);
+    cards.unshift(card);
+    savePiggy(req.params.variant, cards);
+    res.json(card);
+  } catch (e) { res.status(500).json({ error: String(e.message || e) }); }
+});
+
+app.delete('/api/:variant/piggy-cards/:id', (req, res) => {
+  const v = getVariant(req, res); if (!v) return;
+  const cards = loadPiggy(req.params.variant);
+  const card = cards.find(c => c.id === req.params.id);
+  if (card?.imageUrl) {
+    const fullPath = path.join(process.cwd(), 'public', card.imageUrl);
+    if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
+  }
+  savePiggy(req.params.variant, cards.filter(c => c.id !== req.params.id));
+  res.json({ ok: true });
 });
 
 app.post('/api/:variant/placement-check', async (req, res) => {
