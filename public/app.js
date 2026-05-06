@@ -37,19 +37,31 @@ function buildUI() {
   <!-- TEXT -->
   <section class="panel active" id="tab-text">
   <div class="glass">
-    <div class="row">
-      <div><label>Уровень</label><select id="t-level">${levelOptions('A2')}</select></div>
-      <div><label>Длина</label>
-        <select id="t-length">
-          <option value="corto">короткий (~90 слов)</option>
-          <option value="medio" selected>средний (~180 слов)</option>
-          <option value="largo">длинный (~550 слов)</option>
-        </select>
+    <div class="panel-title">
+      <span class="panel-title-text">Сгенерировать текст</span>
+      <span class="panel-subtitle">${V==='che'?'Аргентинский испанский · voseo · rioplatense':'Австрийский немецкий · диалект · Österreich'}</span>
+    </div>
+    <input id="t-level" type="hidden" value="A2" />
+    <input id="t-length" type="hidden" value="medio" />
+    <div class="picker-row">
+      <div class="picker-square">
+        <div class="picker-label">УРОВЕНЬ</div>
+        <div class="chip-grid" id="t-level-chips">
+          ${LEVELS.map(l=>`<button class="chip${l==='A2'?' active':''}" data-val="${l}">${l}</button>`).join('')}
+        </div>
+      </div>
+      <div class="picker-square">
+        <div class="picker-label">ДЛИНА</div>
+        <div class="len-grid" id="t-len-chips">
+          <button class="len-chip" data-val="corto"><span class="len-glyph">S</span><span class="len-name">SMALL</span></button>
+          <button class="len-chip active" data-val="medio"><span class="len-glyph">M</span><span class="len-name">MEDIUM</span></button>
+          <button class="len-chip" data-val="largo"><span class="len-glyph">L</span><span class="len-name">LARGE</span></button>
+        </div>
       </div>
     </div>
     <label>Тема</label>
     <input id="t-topic" placeholder="" value="${V==='che'?'un día en Buenos Aires':'Ein Tag in Wien'}" />
-    <button class="primary" id="t-go">Сгенерировать текст</button>
+    <button class="primary" id="t-go">Сгенерировать текст →</button>
     <div class="out" id="t-out"></div>
     <div id="t-unknown-block" style="display:none;margin-top:18px;padding-top:14px;border-top:1px dashed rgba(255,255,255,.5)">
       <label>Незнакомые слова</label>
@@ -159,7 +171,18 @@ function initTabs() {
 
 // ─── Text ─────────────────────────────────────────────────────────────────────
 let currentText = null;
+function initChips(groupId, hiddenId) {
+  document.querySelectorAll(`#${groupId} [data-val]`).forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll(`#${groupId} [data-val]`).forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(hiddenId).value = btn.dataset.val;
+    };
+  });
+}
 function initText() {
+  initChips('t-level-chips', 't-level');
+  initChips('t-len-chips', 't-length');
   document.getElementById('t-go').onclick = async function() {
     const out = document.getElementById('t-out');
     out.innerHTML = '';

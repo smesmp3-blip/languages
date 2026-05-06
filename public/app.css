@@ -159,6 +159,50 @@ button.danger {
 .row>* { flex:1; }
 .out { margin-top:20px; }
 
+/* Panel title */
+.panel-title { margin-bottom:4px; }
+.panel-title-text { display:block; font-size:20px; font-weight:900; color:rgba(20,40,60,.9); margin-bottom:4px; }
+.panel-subtitle { font-size:13px; color:rgba(20,40,60,.5); }
+
+/* Picker row: two squares side by side */
+.picker-row { display:flex; gap:16px; margin-top:4px; }
+.picker-square {
+  flex:1; padding:20px 20px 20px;
+  background:rgba(255,255,255,.45); border:1px solid rgba(255,255,255,.7);
+  border-radius:20px; backdrop-filter:blur(10px);
+}
+.picker-label {
+  font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  color:rgba(20,40,60,.45); margin-bottom:14px;
+}
+
+/* Level chips grid */
+.chip-grid { display:flex; flex-wrap:wrap; gap:7px; }
+.chip {
+  padding:7px 14px; border-radius:12px; font-size:13px; font-weight:700;
+  letter-spacing:.02em; cursor:pointer; border:1px solid rgba(255,255,255,.8);
+  background:rgba(255,255,255,.55); color:rgba(20,40,60,.7);
+  transition:all .15s; font-family:inherit;
+}
+.chip:hover { background:rgba(255,255,255,.75); color:rgba(20,40,60,.9); }
+.chip.active { background:rgba(20,40,60,.85); color:#fff; border-color:transparent; box-shadow:0 4px 14px rgba(20,40,60,.3); }
+body.aut .chip.active { background:rgba(187,36,10,.85); box-shadow:0 4px 14px rgba(187,36,10,.3); }
+
+/* S/M/L length grid */
+.len-grid { display:flex; gap:10px; }
+.len-chip {
+  flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:5px; padding:14px 8px; border-radius:14px; cursor:pointer;
+  border:1px solid rgba(255,255,255,.8); background:rgba(255,255,255,.55);
+  transition:all .15s; font-family:inherit;
+}
+.len-chip:hover { background:rgba(255,255,255,.75); }
+.len-chip.active { background:rgba(20,40,60,.85); border-color:transparent; box-shadow:0 4px 14px rgba(20,40,60,.3); }
+body.aut .len-chip.active { background:rgba(187,36,10,.85); box-shadow:0 4px 14px rgba(187,36,10,.3); }
+.len-glyph { font-size:22px; font-weight:900; color:rgba(20,40,60,.8); line-height:1; }
+.len-name { font-size:11px; font-weight:700; letter-spacing:.06em; color:rgba(20,40,60,.6); }
+.len-chip.active .len-glyph, .len-chip.active .len-name { color:#fff; }
+
 /* Text display */
 .es-text {
   white-space:pre-wrap; line-height:1.75; font-size:16px;
